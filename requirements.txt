@@ -1,0 +1,7 @@
+amazon-transcribe
+pyaudio
+scipy
+colorama
+numpy
+websockets
+fastapi

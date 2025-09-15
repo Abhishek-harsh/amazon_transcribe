@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Basic Mic UI</title>
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --muted:#9aa4b2;
+      --accent:#10b981;
+      --accent-2:#60a5fa;
+    }
+    html,body{height:100%;}
+    body{
+      margin:0;
+      font-family:Inter, Roboto, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial;
+      background: linear-gradient(180deg,var(--bg), #071021 80%);
+      color: #e6eef8;
+      display:grid;
+      place-items:center;
+    }
+
+    .card{
+      width:320px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:14px;
+      padding:28px;
+      box-shadow: 0 8px 30px rgba(2,6,23,0.6);
+      display:flex;
+      gap:18px;
+      align-items:center;
+      flex-direction:column;
+    }
+
+    h1{font-size:18px;margin:0 0 6px 0;font-weight:600}
+    p{margin:0;font-size:13px;color:var(--muted)}
+
+    .mic-btn{
+      width:110px;height:110px;border-radius:999px;border:none;display:grid;place-items:center;
+      background:linear-gradient(180deg,#071226 10%, #072434 100%);
+      box-shadow: inset 0 -6px 18px rgba(0,0,0,0.5), 0 8px 30px rgba(4,10,25,0.6);
+      cursor:pointer;transition:transform .12s ease, box-shadow .12s ease;
+    }
+    .mic-btn:active{transform:scale(.98)}
+
+    .mic-icon{width:56px;height:56px;transform-origin:center;transition:transform .18s ease;}
+
+    .label-row{display:flex;gap:10px;align-items:center}
+    .status{
+      font-size:12px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.02);color:var(--muted);
+      border:1px solid rgba(255,255,255,0.03);
+    }
+
+    /* Active state */
+    .active .mic-btn{box-shadow: 0 6px 30px rgba(16,185,129,0.12), 0 12px 40px rgba(0,0,0,0.5);}
+    .active .mic-icon{transform:scale(1.05) translateY(-2px);}
+    .active .status{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#04201a;border:0}
+
+    /* pulse ring */
+    .pulse{
+      position:relative;width:110px;height:110px;border-radius:999px;display:grid;place-items:center;
+    }
+    .pulse::before{
+      content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;height:100%;border-radius:999px;
+      box-shadow:0 0 0 rgba(16,185,129,0.0);opacity:0;transition:opacity .18s ease;
+    }
+    .active .pulse::before{animation:pulse 1.6s infinite;opacity:1}
+    @keyframes pulse{
+      0%{box-shadow:0 0 0 0 rgba(16,185,129,0.28)}
+      70%{box-shadow:0 0 0 18px rgba(16,185,129,0.02)}
+      100%{box-shadow:0 0 0 28px rgba(16,185,129,0.0)}
+    }
+
+    footer{font-size:12px;color:var(--muted);margin-top:6px}
+  </style>
+</head>
+<body>
+  <main class="card" id="ui">
+    <div style="display:flex;flex-direction:column;align-items:center;">
+      <h1>Microphone</h1>
+      <p>Click the mic to toggle listening state</p>
+    </div>
+
+    <div id="control" class="pulse">
+      <button aria-pressed="false" aria-label="Toggle microphone" class="mic-btn" id="mic">
+        <!-- Simple mic SVG -->
+        <svg class="mic-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M19 11a7 7 0 0 1-14 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M12 17v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="label-row">
+      <div class="status" id="status">Inactive</div>
+      <footer id="hint">Click to start</footer>
+    </div>
+  </main>
+
+  <script>
+    const micBtn = document.getElementById('mic');
+    const ui = document.getElementById('ui');
+    const status = document.getElementById('status');
+    const hint = document.getElementById('hint');
+
+    let active = false;
+
+    function setActive(v){
+      active = v;
+      micBtn.setAttribute('aria-pressed', String(active));
+      if(active){
+        ui.classList.add('active');
+        status.textContent = 'Listening';
+        hint.textContent = 'Click again to stop';
+      } else {
+        ui.classList.remove('active');
+        status.textContent = 'Inactive';
+        hint.textContent = 'Click to start';
+      }
+    }
+
+    micBtn.addEventListener('click', ()=>{
+      // toggle UI state
+      setActive(!active);
+
+      // Example API call when button is clicked
+      // Replace URL with your actual endpoint
+      fetch('https://example.com/api/mic-toggle', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ listening: !active })
+      })
+      .then(res => res.json())
+      .then(data => {
+        console.log('API response:', data);
+      })
+      .catch(err => {
+        console.error('API error:', err);
+      });
+
+      // Note: this demo doesn't request microphone permission. If you want real audio capture,
+      // call navigator.mediaDevices.getUserMedia({audio:true}) and handle permissions.
+    });
+
+    // keyboard accessible
+    micBtn.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter' || e.key === ' '){
+        e.preventDefault();
+        micBtn.click();
+      }
+    });
+  </script>
+</body>
+</html>
